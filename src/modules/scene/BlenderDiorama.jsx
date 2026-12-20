@@ -189,24 +189,11 @@ export function BlenderDiorama({
       isCumulative = matches / baseGroup.children.length >= 0.5;
     }
 
-    // Si es acumulativo, precalculamos qué elementos aparecen por primera vez en cada fase
-    const newChildrenByPhase = [[], [], [], [], []];
-    if (isCumulative) {
-      groups.forEach((group, idx) => {
-        if (!group) return;
-        if (idx === 0) {
-          newChildrenByPhase[0] = group.children;
-          return;
-        }
-        const prevGroup = groups[idx - 1];
-        const prevSignatures = new Set(
-          prevGroup ? prevGroup.children.map(signatureFor) : []
-        );
-        newChildrenByPhase[idx] = group.children.filter(
-          (child) => !prevSignatures.has(signatureFor(child))
-        );
-      });
-    }
+    // Precalcular firmas de cada fase para transiciones suaves en ambas direcciones
+    // (soporta saltos de varios pasos, por ejemplo F4 -> F1 o F1 -> F3).
+    const signaturesByPhase = groups.map(
+      (group) => new Set(group ? group.children.map(signatureFor) : [])
+    );
 
     // Si el modelo tiene base_terrain y fases acumulativas, cualquier objeto suelto
     // en la raíz fuera de los 5 Empties suele ser una colección de assets de staging.
@@ -261,7 +248,7 @@ export function BlenderDiorama({
       isCumulative,
       hideStrayRoots,
       phaseNameSet,
-      newChildrenByPhase,
+      signaturesByPhase,
       fitScale,
       fitPosition,
       clonedCustomMaterials,
@@ -279,7 +266,7 @@ export function BlenderDiorama({
 
   // Transiciones entre fases 0..4 con GSAP preservando baseScale
   useEffect(() => {
-    const { groups, isCumulative, hideStrayRoots, phaseNameSet, newChildrenByPhase } = prepared;
+    const { groups, isCumulative, hideStrayRoots, phaseNameSet, signaturesByPhase } = prepared;
     const clampedPhase = Math.max(0, Math.min(4, phase));
     const prevPhase = prevPhaseRef.current;
     const isInitialMount = prevPhase === null;
@@ -308,36 +295,108 @@ export function BlenderDiorama({
 
     const ctx = gsap.context(() => {
       if (isCumulative) {
-        groups.forEach((group, idx) => {
-          if (!group) return;
-          group.visible = idx === clampedPhase;
-        });
-
         const activeGroup = groups[clampedPhase];
-        if (!activeGroup || isInitialMount || reduced || clampedPhase <= prevPhase) {
+        const prevGroup = prevPhase !== null ? groups[prevPhase] : null;
+
+        if (isInitialMount || reduced || prevPhase === null || clampedPhase === prevPhase) {
+          groups.forEach((group, idx) => {
+            if (!group) return;
+            group.visible = idx === clampedPhase;
+          });
           return;
         }
 
-        const targets = newChildrenByPhase[clampedPhase] || [];
-        const stepDelay = Math.min(0.045, 0.7 / Math.max(1, targets.length));
-
-        targets.forEach((child, idx) => {
-          const base = child.userData.baseScale || new THREE.Vector3(1, 1, 1);
-          child.scale.set(base.x * 0.001, base.y * 0.001, base.z * 0.001);
-          gsap.to(child.scale, {
-            x: base.x,
-            y: base.y,
-            z: base.z,
-            duration: 0.75,
-            delay: idx * stepDelay,
-            ease: 'back.out(1.2)',
-            overwrite: 'auto',
+        // Avance hacia delante (clampedPhase > prevPhase)
+        if (clampedPhase > prevPhase) {
+          groups.forEach((group, idx) => {
+            if (!group) return;
+            group.visible = idx === clampedPhase;
           });
+
+          if (!activeGroup) return;
+          const prevSignatures = signaturesByPhase[prevPhase] || new Set();
+          const entering = activeGroup.children.filter(
+            (child) => !prevSignatures.has(signatureFor(child))
+          );
+          const stepDelay = Math.min(0.045, 0.7 / Math.max(1, entering.length));
+
+          entering.forEach((child, idx) => {
+            const base = child.userData.baseScale || new THREE.Vector3(1, 1, 1);
+            child.scale.set(base.x * 0.001, base.y * 0.001, base.z * 0.001);
+            gsap.to(child.scale, {
+              x: base.x,
+              y: base.y,
+              z: base.z,
+              duration: 0.75,
+              delay: idx * stepDelay,
+              ease: 'back.out(1.2)',
+              overwrite: 'auto',
+            });
+          });
+          return;
+        }
+
+        // Retroceso (clampedPhase < prevPhase): animar salida sobre prevGroup antes de cambiar
+        if (!prevGroup) {
+          groups.forEach((group, idx) => {
+            if (!group) return;
+            group.visible = idx === clampedPhase;
+          });
+          return;
+        }
+
+        const nextSignatures = signaturesByPhase[clampedPhase] || new Set();
+        const exiting = prevGroup.children.filter(
+          (child) => !nextSignatures.has(signatureFor(child))
+        );
+
+        if (exiting.length === 0) {
+          groups.forEach((group, idx) => {
+            if (!group) return;
+            group.visible = idx === clampedPhase;
+          });
+          return;
+        }
+
+        groups.forEach((group, idx) => {
+          if (!group) return;
+          group.visible = idx === prevPhase;
+        });
+
+        const stepDelay = Math.min(0.03, 0.42 / Math.max(1, exiting.length));
+        const exitTl = gsap.timeline({
+          onComplete: () => {
+            prevGroup.visible = false;
+            prevGroup.children.forEach((child) => {
+              if (child.userData.baseScale) {
+                child.scale.copy(child.userData.baseScale);
+              }
+            });
+            if (activeGroup) {
+              activeGroup.visible = true;
+            }
+          },
+        });
+
+        [...exiting].reverse().forEach((child, idx) => {
+          const base = child.userData.baseScale || new THREE.Vector3(1, 1, 1);
+          exitTl.to(
+            child.scale,
+            {
+              x: base.x * 0.001,
+              y: base.y * 0.001,
+              z: base.z * 0.001,
+              duration: 0.48,
+              ease: 'back.in(1.1)',
+              overwrite: 'auto',
+            },
+            idx * stepDelay
+          );
         });
         return;
       }
 
-      // Modo aditivo (para futuros .glb sin duplicados entre fases)
+      // Modo aditivo (por ejemplo luces_neon.glb sin duplicados entre fases)
       groups.forEach((group, idx) => {
         if (!group) return;
         const unlocked = idx <= clampedPhase;
@@ -365,6 +424,37 @@ export function BlenderDiorama({
               ease: 'back.out(1.2)',
               overwrite: 'auto',
             });
+          });
+        } else if (!unlocked && wasUnlocked && !isInitialMount && !reduced) {
+          group.visible = true;
+          const targets = [...group.children].reverse();
+          const stepDelay = Math.min(0.035, 0.42 / Math.max(1, targets.length));
+
+          const exitTl = gsap.timeline({
+            onComplete: () => {
+              group.visible = false;
+              group.children.forEach((child) => {
+                if (child.userData.baseScale) {
+                  child.scale.copy(child.userData.baseScale);
+                }
+              });
+            },
+          });
+
+          targets.forEach((child, cIdx) => {
+            const base = child.userData.baseScale || new THREE.Vector3(1, 1, 1);
+            exitTl.to(
+              child.scale,
+              {
+                x: base.x * 0.001,
+                y: base.y * 0.001,
+                z: base.z * 0.001,
+                duration: 0.48,
+                ease: 'back.in(1.1)',
+                overwrite: 'auto',
+              },
+              cIdx * stepDelay
+            );
           });
         } else {
           group.visible = unlocked;
