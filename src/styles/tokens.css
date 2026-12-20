@@ -1,0 +1,106 @@
+:root {
+  --font-serif: 'Newsreader', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --surface-card: rgba(248, 250, 248, 0.92);
+  --surface-card-strong: rgba(252, 253, 252, 0.97);
+  --surface-elevated: #ffffff;
+  --surface-subtle: rgba(255, 255, 255, 0.64);
+  --surface-muted: rgba(238, 243, 239, 0.72);
+  --surface-pill-dark: rgba(54, 65, 59, 0.72);
+  --surface-pill-light: rgba(245, 248, 246, 0.9);
+
+  --accent-primary: #3f5649;
+  --accent-primary-hover: #32463b;
+  --accent-soft: #e3ebe5;
+
+  --ink-primary: #243029;
+  --ink-secondary: #5c6b62;
+  --ink-muted: #84938a;
+  --ink-on-dark: #f4f7f5;
+
+  --border-subtle: rgba(36, 48, 41, 0.09);
+  --border-strong: rgba(36, 48, 41, 0.2);
+  --border-modal: rgba(255, 255, 255, 0.45);
+  --disabled-btn-bg: #c5cec8;
+
+  --shadow-soft: 0 12px 36px rgba(18, 28, 22, 0.12);
+  --shadow-pill: 0 6px 20px rgba(18, 28, 22, 0.14);
+
+  --radius-panel: 20px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  --text-scale: 1;
+  --transition-fast: 160ms ease;
+  --transition-calm: 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modo oscuro opcional (Módulo 5 / Preferencias) */
+:root[data-dark-mode='true'] {
+  --surface-card: rgba(22, 28, 26, 0.88);
+  --surface-card-strong: rgba(26, 33, 30, 0.96);
+  --surface-elevated: rgba(36, 45, 41, 0.95);
+  --surface-subtle: rgba(33, 42, 38, 0.74);
+  --surface-muted: rgba(31, 39, 36, 0.84);
+  --surface-pill-light: rgba(26, 33, 30, 0.88);
+  --surface-pill-dark: rgba(16, 21, 19, 0.84);
+
+  --accent-primary: #5e846e;
+  --accent-primary-hover: #6f9981;
+  --accent-soft: rgba(94, 132, 110, 0.24);
+
+  --ink-primary: #edf2ee;
+  --ink-secondary: #b4c2b8;
+  --ink-muted: #849489;
+
+  --border-subtle: rgba(225, 238, 229, 0.12);
+  --border-strong: rgba(225, 238, 229, 0.24);
+  --border-modal: rgba(225, 238, 229, 0.16);
+  --disabled-btn-bg: rgba(74, 88, 80, 0.65);
+
+  --shadow-soft: 0 16px 42px rgba(0, 0, 0, 0.42);
+  --shadow-pill: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+/* Accesibilidad visual */
+:root[data-large-text='true'] {
+  --text-scale: 1.125;
+  font-size: 18px;
+}
+
+:root[data-high-contrast='true'] {
+  --surface-card: rgba(254, 255, 254, 0.98);
+  --surface-card-strong: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-pill-light: rgba(255, 255, 255, 0.98);
+  --ink-primary: #121a15;
+  --ink-secondary: #28352d;
+  --ink-muted: #4c5b52;
+  --border-subtle: rgba(18, 26, 21, 0.34);
+  --border-strong: rgba(18, 26, 21, 0.56);
+}
+
+:root[data-dark-mode='true'][data-high-contrast='true'] {
+  --surface-card: rgba(16, 20, 18, 0.97);
+  --surface-card-strong: #121715;
+  --surface-elevated: #1c2420;
+  --surface-subtle: rgba(26, 33, 30, 0.94);
+  --surface-muted: rgba(23, 29, 27, 0.95);
+  --surface-pill-light: rgba(16, 20, 18, 0.97);
+  --ink-primary: #ffffff;
+  --ink-secondary: #dce5de;
+  --ink-muted: #b0bdb4;
+  --border-subtle: rgba(235, 248, 239, 0.28);
+  --border-strong: rgba(235, 248, 239, 0.45);
+  --border-modal: rgba(235, 248, 239, 0.32);
+}
+
+:root[data-reduced-motion='true'] {
+  --transition-fast: 0ms;
+  --transition-calm: 0ms;
+}
+
+:root[data-low-glare='true'] .scene-stage {
+  filter: brightness(0.76) saturate(0.8);
+}

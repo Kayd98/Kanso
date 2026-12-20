@@ -1,0 +1,133 @@
+.postit-widget {
+  position: fixed;
+  left: 24px;
+  bottom: 112px;
+  z-index: 22;
+  width: 246px;
+  min-height: 196px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: #f3eab6;
+  border: 1px solid rgba(110, 96, 40, 0.18);
+  box-shadow: 0 14px 32px rgba(24, 28, 20, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #463f24;
+  animation: postit-in var(--transition-fast) ease;
+}
+
+@keyframes postit-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.postit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  padding-bottom: 4px;
+  touch-action: none;
+}
+
+.postit-header:active {
+  cursor: grabbing;
+}
+
+.postit-overline {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(70, 63, 36, 0.68);
+}
+
+.postit-close-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(70, 63, 36, 0.72);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.postit-close-btn:hover {
+  background: rgba(70, 63, 36, 0.12);
+  color: #2f2a16;
+}
+
+.postit-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 140px;
+  resize: none;
+  border: none;
+  background: transparent;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #36301b;
+}
+
+.postit-textarea::placeholder {
+  color: rgba(70, 63, 36, 0.52);
+  font-style: italic;
+}
+
+.postit-textarea:focus {
+  outline: none;
+}
+
+@media (max-width: 1120px) {
+  .postit-widget {
+    bottom: 162px;
+  }
+}
+
+@media (max-width: 768px) {
+  .postit-widget {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: 340px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 122px);
+    min-height: 156px;
+    z-index: 28;
+  }
+
+  .postit-textarea {
+    min-height: 102px;
+  }
+}
+
+:root[data-dark-mode='true'] .postit-widget {
+  background: #3a3421;
+  border-color: rgba(235, 214, 132, 0.2);
+  color: #f0e7bf;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-dark-mode='true'] .postit-overline,
+:root[data-dark-mode='true'] .postit-close-btn {
+  color: rgba(240, 231, 191, 0.75);
+}
+
+:root[data-dark-mode='true'] .postit-close-btn:hover {
+  background: rgba(240, 231, 191, 0.14);
+  color: #faf3d4;
+}
+
+:root[data-dark-mode='true'] .postit-textarea {
+  color: #f4edd0;
+}
+
+:root[data-dark-mode='true'] .postit-textarea::placeholder {
+  color: rgba(240, 231, 191, 0.52);
+}

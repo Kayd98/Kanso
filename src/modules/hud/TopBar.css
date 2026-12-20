@@ -1,0 +1,148 @@
+.topbar {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.topbar-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-pill-light);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-pill);
+  backdrop-filter: blur(12px);
+}
+
+.brand-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #f6f9f6;
+  transition: background-color var(--transition-calm);
+}
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(33, 41, 37, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(244, 247, 245, 0.92);
+  font-size: 0.74rem;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b9c8be;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.status-pill.status-active .status-dot {
+  background: #9ce0b5;
+  box-shadow: 0 0 8px rgba(156, 224, 181, 0.8);
+}
+
+.status-pill.status-done .status-dot {
+  background: #e3d69b;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(33, 41, 37, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f7f5;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(14, 20, 17, 0.16);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.topbar-icon-btn:hover {
+  background: rgba(33, 41, 37, 0.65);
+  transform: translateY(-1px);
+}
+
+.topbar-icon-btn:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+  }
+
+  .brand-pill {
+    padding: 4px 11px 4px 6px;
+    gap: 7px;
+  }
+
+  .brand-badge {
+    width: 24px;
+    height: 24px;
+  }
+
+  .brand-name {
+    font-size: 0.96rem;
+  }
+
+  .status-pill {
+    font-size: 0.68rem;
+    padding: 4px 10px;
+    max-width: calc(100vw - 150px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-icon-btn {
+    width: 35px;
+    height: 35px;
+  }
+}
