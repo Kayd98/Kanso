@@ -23,6 +23,7 @@
   background: var(--surface-pill-light);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-pill);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   font-size: 0.78rem;
   color: var(--ink-primary);
@@ -80,6 +81,7 @@
   background: var(--surface-card-strong);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   display: flex;
   flex-direction: column;
@@ -141,6 +143,29 @@
   cursor: pointer;
 }
 
+.dock-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(18, 24, 21, 0.24);
+}
+
+.dock-popover.is-mobile-portal {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
+  min-width: 0;
+  z-index: 60;
+  padding: 8px;
+  border-radius: 16px;
+}
+
+.dock-popover.is-mobile-portal .dock-menu-item {
+  padding: 11px 12px;
+  font-size: 0.88rem;
+}
+
 @media (max-width: 1120px) {
   .bottom-dock {
     left: 24px;
@@ -162,6 +187,7 @@
     justify-content: space-between;
     gap: 6px;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
 
@@ -178,14 +204,5 @@
 
   .dock-pill-key {
     display: none;
-  }
-
-  .dock-popover {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 50px);
-    min-width: 0;
-    z-index: 36;
   }
 }
