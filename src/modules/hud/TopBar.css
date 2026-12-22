@@ -51,6 +51,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  max-width: min(360px, calc(100vw - 220px));
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   background: rgba(33, 41, 37, 0.56);
@@ -61,7 +62,14 @@
   backdrop-filter: blur(10px);
 }
 
+.status-pill > span:not(.status-dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .status-dot {
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;

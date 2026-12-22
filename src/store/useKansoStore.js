@@ -9,6 +9,7 @@ const createInitialTasks = () => [
     durationMinutes: 15,
     remainingSeconds: 15 * 60,
     completed: false,
+    subtasks: [],
   },
   {
     id: 'task-js',
@@ -16,6 +17,7 @@ const createInitialTasks = () => [
     durationMinutes: 25,
     remainingSeconds: 25 * 60,
     completed: false,
+    subtasks: [],
   },
   {
     id: 'task-mail',
@@ -23,6 +25,7 @@ const createInitialTasks = () => [
     durationMinutes: 10,
     remainingSeconds: 10 * 60,
     completed: false,
+    subtasks: [],
   },
 ];
 
@@ -31,7 +34,32 @@ const findNextIncompleteTaskId = (tasks, excludeId = null) => {
   return candidate ? candidate.id : null;
 };
 
-const clampDuration = (minutes) => Math.min(90, Math.max(5, minutes));
+export const MAX_TASKS = 6;
+export const MIN_TASK_MINUTES = 1;
+export const MAX_TASK_MINUTES = 180;
+
+export const clampDuration = (minutes) =>
+  Math.min(
+    MAX_TASK_MINUTES,
+    Math.max(MIN_TASK_MINUTES, Math.round(Number(minutes) || MIN_TASK_MINUTES))
+  );
+
+function normalizeTasks(tasks) {
+  if (!Array.isArray(tasks)) return createInitialTasks();
+  return tasks.slice(0, MAX_TASKS).map((task) => ({
+    ...task,
+    durationMinutes: clampDuration(task.durationMinutes),
+    subtasks: Array.isArray(task.subtasks)
+      ? task.subtasks
+          .filter((sub) => sub && typeof sub.text === 'string')
+          .map((sub) => ({
+            id: sub.id || `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            text: sub.text,
+            done: Boolean(sub.done),
+          }))
+      : [],
+  }));
+}
 
 function getTodayKey() {
   const now = new Date();
@@ -87,6 +115,7 @@ export function computeSessionMetrics(tasks, previewProgress = null) {
 export const useKansoStore = create(
   persist(
     (set, get) => ({
+      blockTitle: '',
       tasks: createInitialTasks(),
       activeTaskId: 'task-blender',
       isRunning: false,
@@ -114,6 +143,8 @@ export const useKansoStore = create(
       isPreferencesOpen: false,
       isZenMode: false,
 
+      setBlockTitle: (title) => set({ blockTitle: String(title ?? '').slice(0, 60) }),
+
       setActiveTask: (id) =>
         set((state) => {
           const exists = state.tasks.some((task) => task.id === id);
@@ -131,6 +162,21 @@ export const useKansoStore = create(
             return { isRunning: false };
           }
           return { isRunning: !state.isRunning };
+        }),
+
+      toggleTaskTimer: (id) =>
+        set((state) => {
+          const target = state.tasks.find((task) => task.id === id);
+          if (!target || target.completed || target.remainingSeconds <= 0) {
+            return state;
+          }
+          if (state.activeTaskId === id) {
+            return { isRunning: !state.isRunning };
+          }
+          return {
+            activeTaskId: id,
+            isRunning: true,
+          };
         }),
 
       tickTimer: () =>
@@ -166,11 +212,15 @@ export const useKansoStore = create(
         set((state) => ({
           tasks: state.tasks.map((task) => {
             if (task.id !== id || task.completed) return task;
-            const oldSeconds = task.durationMinutes * 60;
-            const elapsed = Math.max(0, oldSeconds - task.remainingSeconds);
             const nextMinutes = clampDuration(task.durationMinutes + deltaMinutes);
+            if (nextMinutes === task.durationMinutes) return task;
+            const actualDeltaSeconds = (nextMinutes - task.durationMinutes) * 60;
             const nextTotalSeconds = nextMinutes * 60;
-            const nextRemaining = Math.max(60, nextTotalSeconds - elapsed);
+            const minRemaining = Math.min(task.remainingSeconds, 10);
+            const nextRemaining = Math.min(
+              nextTotalSeconds,
+              Math.max(minRemaining, task.remainingSeconds + actualDeltaSeconds)
+            );
 
             return {
               ...task,
@@ -190,9 +240,11 @@ export const useKansoStore = create(
           durationMinutes: safeDuration,
           remainingSeconds: safeDuration * 60,
           completed: false,
+          subtasks: [],
         };
 
         set((state) => {
+          if (state.tasks.length >= MAX_TASKS) return state;
           const updatedTasks = [...state.tasks, newTask];
           const activeTask = state.tasks.find((t) => t.id === state.activeTaskId);
           const shouldSelect = !activeTask || activeTask.completed;
@@ -202,6 +254,49 @@ export const useKansoStore = create(
           };
         });
       },
+
+      addSubtask: (taskId, text) => {
+        const trimmed = String(text ?? '').trim();
+        if (!trimmed) return;
+        const newSubtask = {
+          id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          text: trimmed.slice(0, 80),
+          done: false,
+        };
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId
+              ? { ...task, subtasks: [...(task.subtasks || []), newSubtask] }
+              : task
+          ),
+        }));
+      },
+
+      toggleSubtask: (taskId, subtaskId) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId
+              ? {
+                  ...task,
+                  subtasks: (task.subtasks || []).map((sub) =>
+                    sub.id === subtaskId ? { ...sub, done: !sub.done } : sub
+                  ),
+                }
+              : task
+          ),
+        })),
+
+      deleteSubtask: (taskId, subtaskId) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId
+              ? {
+                  ...task,
+                  subtasks: (task.subtasks || []).filter((sub) => sub.id !== subtaskId),
+                }
+              : task
+          ),
+        })),
 
       updateTaskTitle: (id, title) => {
         const trimmed = title.trim();
@@ -226,6 +321,23 @@ export const useKansoStore = create(
             activeTaskId: nextId,
             isRunning: false,
           };
+        }),
+
+      reorderTasks: (fromIndex, toIndex) =>
+        set((state) => {
+          if (
+            fromIndex === toIndex ||
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= state.tasks.length ||
+            toIndex >= state.tasks.length
+          ) {
+            return state;
+          }
+          const updatedTasks = [...state.tasks];
+          const [moved] = updatedTasks.splice(fromIndex, 1);
+          updatedTasks.splice(toIndex, 0, moved);
+          return { tasks: updatedTasks };
         }),
 
       toggleTaskCompleted: (id) =>
@@ -270,6 +382,7 @@ export const useKansoStore = create(
             ...task,
             completed: false,
             remainingSeconds: task.durationMinutes * 60,
+            subtasks: (task.subtasks || []).map((sub) => ({ ...sub, done: false })),
           }));
           return {
             tasks: resetTasks,
@@ -345,6 +458,7 @@ export const useKansoStore = create(
     {
       name: 'kanso-state-v1',
       partialize: (state) => ({
+        blockTitle: state.blockTitle,
         tasks: state.tasks,
         activeTaskId: state.activeTaskId,
         scenario: state.scenario,
@@ -360,6 +474,13 @@ export const useKansoStore = create(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
+          state.tasks = normalizeTasks(state.tasks);
+          if (!state.tasks.some((task) => task.id === state.activeTaskId)) {
+            state.activeTaskId = state.tasks[0]?.id ?? null;
+          }
+          if (typeof state.blockTitle !== 'string') {
+            state.blockTitle = '';
+          }
           state.isRunning = false;
           state.toastMessage = null;
           state.previewProgress = null;

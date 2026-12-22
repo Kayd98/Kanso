@@ -5,7 +5,6 @@ import { BottomDock } from './modules/hud/BottomDock';
 import { TimerPill } from './modules/hud/TimerPill';
 import { TopBar } from './modules/hud/TopBar';
 import { PreferencesModal } from './modules/preferences/PreferencesModal';
-import { PhasePreviewControl } from './modules/scene/PhasePreviewControl';
 import { SceneStage } from './modules/scene/SceneStage';
 import { TaskPanel } from './modules/tasks/TaskPanel';
 import { ClockWidget } from './modules/widgets/ClockWidget';
@@ -83,7 +82,6 @@ export default function App() {
       <main className={`kanso-hud ${isZenMode ? 'is-zen-hidden' : ''}`}>
         <TopBar />
         <ClockWidget />
-        <PhasePreviewControl />
         <TaskPanel />
         <PostItWidget />
         <TimerPill />

@@ -6,6 +6,7 @@ import { ambienceEngine } from '../audio/ambienceEngine';
 import './TopBar.css';
 
 export function TopBar() {
+  const blockTitle = useKansoStore((s) => s.blockTitle);
   const tasks = useKansoStore((s) => s.tasks);
   const isRunning = useKansoStore((s) => s.isRunning);
   const muted = useKansoStore((s) => s.muted);
@@ -24,18 +25,25 @@ export function TopBar() {
   const scenario = SCENARIO_MAP[scenarioId] ?? SCENARIO_MAP.verde;
   const isAllDone = totalCount > 0 && completedCount === totalCount;
   const isAudioMuted = muted || ambience === 'silence';
+  const trimmedBlockTitle = blockTitle.trim();
 
-  let statusLabel = 'Tu entorno está en reposo';
+  let statusLabel = trimmedBlockTitle
+    ? `${trimmedBlockTitle} · En reposo`
+    : 'Tu entorno está en reposo';
   let statusKind = 'resting';
 
   if (typeof previewProgress === 'number') {
     statusLabel = `Vista previa · Fase ${phase}/4`;
     statusKind = 'active';
   } else if (isAllDone) {
-    statusLabel = 'Sesión completada · Buen descanso';
+    statusLabel = trimmedBlockTitle
+      ? `${trimmedBlockTitle} · Completado`
+      : 'Sesión completada · Buen descanso';
     statusKind = 'done';
   } else if (isRunning) {
-    statusLabel = `En foco · Fase ${phase}/4`;
+    statusLabel = trimmedBlockTitle
+      ? `${trimmedBlockTitle} · En foco (${phase}/4)`
+      : `En foco · Fase ${phase}/4`;
     statusKind = 'active';
   }
 
